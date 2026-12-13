@@ -1092,6 +1092,68 @@ kbd + kbd {
   color: #fff;
 }
 
+/* ---------- 3D view ---------- */
+.three-board {
+  position: relative;
+  width: 100%;
+  height: clamp(300px, 58vh, 520px);
+  background: radial-gradient(ellipse at 50% 35%, var(--panel), var(--soft));
+  border: 2.5px solid var(--edge);
+  border-radius: 14px;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.three-board canvas {
+  position: absolute;
+  inset: 0;
+}
+.three-loading {
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+  color: var(--muted);
+}
+.three-hint {
+  position: absolute;
+  left: 10px;
+  bottom: 8px;
+  z-index: 1;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--muted);
+  pointer-events: none;
+}
+.three-reset {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 1;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 1;
+  color: var(--text);
+  background: var(--panel);
+  border: 2px solid var(--edge);
+  box-shadow: 2px 2px 0 var(--ink);
+  cursor: pointer;
+}
+.three-reset:active {
+  transform: translate(2px, 2px);
+  box-shadow: none;
+}
+@media (min-width: 1200px) {
+  .fit-box .three-board,
+  .stage-body > .three-board {
+    position: absolute;
+    inset: 0;
+    height: auto;
+  }
+}
+
 /* ---------- Legend ---------- */
 .legend {
   --c: var(--legend-c, var(--grape));

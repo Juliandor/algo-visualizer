@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { Suspense, useRef, useState } from 'react';
 import { getMazeGenerator, mazeGenerators } from '../algorithms/maze';
 import {
   createGrid,
@@ -12,6 +12,7 @@ import {
 } from '../algorithms/pathfinding';
 import { AlgoPicker, Button, ControlPanel, Section, Segmented, Toggle } from '../components/ControlPanel';
 import { Grid } from '../components/Grid';
+import { Grid3D, ThreeFallback, ViewToggle } from '../components/ViewToggle';
 import { InfoPanel } from '../components/InfoPanel';
 import { Legend } from '../components/Legend';
 import { PlaybackControls } from '../components/PlaybackControls';
@@ -20,6 +21,7 @@ import { StatsPanel, type StatRow } from '../components/StatsPanel';
 import { StageSlot, Workspace } from '../components/Workspace';
 import { useAnimation } from '../hooks/useAnimation';
 import { usePlaybackKeys } from '../hooks/usePlaybackKeys';
+import { useViewMode } from '../hooks/useViewMode';
 import { colorOf } from '../lib/palette';
 import { createPathRun, type PathRun } from '../lib/pathRun';
 
@@ -52,6 +54,7 @@ export function PathfindingView() {
   const [compare, setCompare] = useState(false);
   const [brush, setBrush] = useState<Brush>('wall');
   const [runs, setRuns] = useState<PathRun[] | null>(null);
+  const [view, setView] = useViewMode();
 
   const gridRef = useRef(grid);
   const drag = useRef<DragMode>(null);
@@ -219,6 +222,8 @@ export function PathfindingView() {
 
   const tools = (
     <ControlPanel>
+      <ViewToggle value={view} onChange={setView} />
+
       <Section title="Algorithm" aside={<Toggle checked={compare} label="Compare" onChange={(v) => { setCompare(v); invalidate({ compare: v }); }} />}>
         <AlgoPicker
           options={algoOptions}
@@ -288,16 +293,31 @@ export function PathfindingView() {
             meta={i === 0 ? hint : undefined}
           >
             <div className="fit-box">
-              <Grid
-                grid={grid}
-                run={runs?.[i] ?? null}
-                k={k}
-                color={colorOf(algo.id)}
-                editable={!anim.playing}
-                onCellDown={onCellDown}
-                onCellEnter={onCellEnter}
-                onUp={() => (drag.current = null)}
-              />
+              {view === '3d' ? (
+                <Suspense fallback={<ThreeFallback />}>
+                  <Grid3D
+                    grid={grid}
+                    run={runs?.[i] ?? null}
+                    k={k}
+                    color={colorOf(algo.id)}
+                    editable={!anim.playing}
+                    onCellDown={onCellDown}
+                    onCellEnter={onCellEnter}
+                    onUp={() => (drag.current = null)}
+                  />
+                </Suspense>
+              ) : (
+                <Grid
+                  grid={grid}
+                  run={runs?.[i] ?? null}
+                  k={k}
+                  color={colorOf(algo.id)}
+                  editable={!anim.playing}
+                  onCellDown={onCellDown}
+                  onCellEnter={onCellEnter}
+                  onUp={() => (drag.current = null)}
+                />
+              )}
             </div>
           </StageSlot>
         ))}

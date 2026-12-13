@@ -6,4 +6,6 @@ import tailwindcss from '@tailwindcss/vite';
 export default defineConfig({
   base: './',
   plugins: [react(), tailwindcss()],
+  // three.js (~510 kB) is a lazy chunk that only loads when 3D is switched on.
+  build: { chunkSizeWarningLimit: 600 },
 });

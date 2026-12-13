@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
 import { getSortAlgorithm, sortAlgorithms } from '../algorithms/sorting';
 import { BarChart } from '../components/BarChart';
+import { BarChart3D, ThreeFallback, ViewToggle } from '../components/ViewToggle';
 import { AlgoPicker, Button, ControlPanel, Section, Segmented, Slider, Toggle } from '../components/ControlPanel';
 import { InfoPanel } from '../components/InfoPanel';
 import { Legend } from '../components/Legend';
@@ -10,6 +11,7 @@ import { StatsPanel, type StatRow } from '../components/StatsPanel';
 import { StageSlot, Workspace } from '../components/Workspace';
 import { useAnimation } from '../hooks/useAnimation';
 import { usePlaybackKeys } from '../hooks/usePlaybackKeys';
+import { useViewMode } from '../hooks/useViewMode';
 import { colorOf } from '../lib/palette';
 import { distributions, generateArray, type Distribution } from '../lib/random';
 import { ensureAudio, playSweep, playTone, valueToFreq } from '../lib/sound';
@@ -37,6 +39,7 @@ export function SortingView() {
   const [compare, setCompare] = useState(false);
   const [sound, setSound] = useState(false);
   const [runs, setRuns] = useState<SortRun[] | null>(null);
+  const [view, setView] = useViewMode();
 
   const total = runs ? Math.max(...runs.map((r) => r.steps.length)) : 0;
   const anim = useAnimation(total, 60);
@@ -135,6 +138,8 @@ export function SortingView() {
 
   const tools = (
     <ControlPanel>
+      <ViewToggle value={view} onChange={setView} />
+
       <Section
         title="Algorithm"
         aside={
@@ -211,7 +216,13 @@ export function SortingView() {
       <div className={`stage-slots ${compare ? 'stage-slots-compare' : ''}`}>
         {algos.map((algo, i) => (
           <StageSlot key={i} title={algo.name} color={colorOf(algo.id)} slot={slotOf(i)} meta={statusOf(i)}>
-            <BarChart values={arrays[i] ?? data} max={max} run={runs?.[i] ?? null} k={k} />
+            {view === '3d' ? (
+              <Suspense fallback={<ThreeFallback />}>
+                <BarChart3D values={arrays[i] ?? data} max={max} run={runs?.[i] ?? null} k={k} />
+              </Suspense>
+            ) : (
+              <BarChart values={arrays[i] ?? data} max={max} run={runs?.[i] ?? null} k={k} />
+            )}
           </StageSlot>
         ))}
       </div>

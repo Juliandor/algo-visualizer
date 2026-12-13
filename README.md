@@ -20,6 +20,13 @@ An interactive, colourful visualiser for **pathfinding** and **sorting algorithm
 - 🟨 comparing · 🟥 swapping/writing · 🟧 pivot/minimum · 🟩 final position
 - **Sound:** every bar plays a note matching its height, plus a “done” sweep at the end (left/right in stereo in compare mode)
 
+### 3D view 🧊
+- One click on **View → 3D** turns both visualisers into a three.js scene (the choice is remembered)
+- **Pathfinding:** walls become towers, mud a low brown block; visited cells pop up in the algorithm's colour and the shortest path rises as a yellow ridge
+- **Sorting:** the array becomes a row of pillars that glide when they swap, with the same colour code as 2D
+- Drawing still works in 3D: left mouse / one finger draws walls and moves start and goal; right-drag or two fingers rotate, scroll or pinch zooms; ⟲ resets the camera
+- Follows light/dark mode, only renders while something moves, and three.js is loaded lazily, so the 2D app stays as small as before
+
 ### Both visualisers
 - **Stats:** comparisons, swaps and writes, or cells visited, path length, path cost and compute time
 - **Compare mode:** two algorithms side by side on the same data (e.g. Dijkstra vs. A\*) – the winner gets a ★
@@ -51,10 +58,10 @@ src/
 │   ├── pathfinding/   bfs, dfs, dijkstra, astar, greedy, grid, priorityQueue
 │   ├── sorting/       bubble, selection, insertion, merge, quick, heap, recorder
 │   └── maze/          recursiveBacktracking, recursiveDivision, random
-├── components/        Grid, Node, BarChart, ControlPanel, PlaybackControls, Workspace,
-│                      StatsPanel, PseudocodePanel, InfoPanel, Legend
-├── hooks/             useAnimation, useTheme, usePlaybackKeys
-├── lib/               pathRun, sortRun, sound, random, palette
+├── components/        Grid, Grid3D, Node, BarChart, BarChart3D, ViewToggle, ControlPanel,
+│                      PlaybackControls, Workspace, StatsPanel, PseudocodePanel, InfoPanel, Legend
+├── hooks/             useAnimation, useTheme, usePlaybackKeys, useViewMode
+├── lib/               pathRun, sortRun, sound, random, palette, three/stage
 ├── views/             PathfindingView, SortingView
 └── App.tsx
 tests/                 Unit tests for every algorithm and maze generator (Vitest)
@@ -75,4 +82,4 @@ npm run build      # production build into dist/
 
 **Vercel:** import the repository – Vite is detected automatically (build: `npm run build`, output: `dist`).
 
-Tech stack: React 19 · TypeScript · Vite · Tailwind CSS 4 · Vitest
+Tech stack: React 19 · TypeScript · Vite · Tailwind CSS 4 · three.js · Vitest
