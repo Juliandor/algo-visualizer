@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
+import { Button } from './ControlPanel';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import type { SortRun } from '../lib/sortRun';
-import { approach, createStage, fitDistance, onThemeChange, readTheme, type Stage, type ThemeColors } from '../lib/three/stage';
+import { addOutline, approach, createStage, fitDistance, onThemeChange, readTheme, toonMaterial, type Stage, type ThemeColors } from '../lib/three/stage';
 
 interface Bars3D {
   stage: Stage;
@@ -45,20 +46,19 @@ export function BarChart3D({ values, max, run, k }: { values: readonly number[];
     stage.camera.updateProjectionMatrix();
     const geo = new RoundedBoxGeometry(0.82, 1, depth, 2, 0.08);
     geo.translate(0, 0.5, 0);
-    const bars = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({ roughness: 0.5 }), n);
+    const bars = new THREE.InstancedMesh(geo, toonMaterial(), n);
     bars.castShadow = true;
     bars.receiveShadow = true;
     bars.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     bars.setColorAt(0, new THREE.Color());
     stage.scene.add(bars);
+    addOutline(bars, n > 120 ? 0.06 : 0.09);
 
-    const floor = new THREE.Mesh(
-      new RoundedBoxGeometry(n + 2, 0.4, depth + 2, 2, 0.15),
-      new THREE.MeshStandardMaterial({ roughness: 0.85 }),
-    );
+    const floor = new THREE.Mesh(new RoundedBoxGeometry(n + 2, 0.4, depth + 2, 2, 0.15), toonMaterial());
     floor.position.y = -0.2;
     floor.receiveShadow = true;
     stage.scene.add(floor);
+    addOutline(floor, 0.12);
 
     const span = n / 2 + 4;
     Object.assign(stage.sun.shadow.camera, { left: -span, right: span, top: height + 4, bottom: -4, near: 1, far: span * 8 + height * 4 });
@@ -133,7 +133,7 @@ export function BarChart3D({ values, max, run, k }: { values: readonly number[];
   useEffect(() => {
     const s = sceneRef.current;
     if (!s) return;
-    (s.floor.material as THREE.MeshStandardMaterial).color.copy(theme.gridLine);
+    (s.floor.material as THREE.MeshToonMaterial).color.copy(theme.gridLine);
     s.stage.hemi.intensity = theme.dark ? 1.1 : 1.6;
     s.stage.sun.intensity = theme.dark ? 1.6 : 2.2;
     s.stage.invalidate();
@@ -182,11 +182,11 @@ export function BarChart3D({ values, max, run, k }: { values: readonly number[];
   return (
     <div className="three-board three-bars" ref={hostRef}>
       <div className="three-hint" aria-hidden>
-        {coarse ? 'Drag: rotate · Pinch: zoom' : 'Drag: rotate · Scroll: zoom'}
+        {coarse ? 'Drag to rotate, pinch to zoom' : 'Drag to rotate, scroll to zoom'}
       </div>
-      <button type="button" className="three-reset" onClick={resetCamera} title="Reset camera">
-        ⟲
-      </button>
+      <Button className="three-reset" onClick={resetCamera}>
+        Reset view
+      </Button>
     </div>
   );
 }

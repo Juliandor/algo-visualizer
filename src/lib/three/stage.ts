@@ -71,7 +71,7 @@ export function createStage(host: HTMLElement): Stage {
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.type = THREE.PCFShadowMap; // crisp shadows, like the app's hard offset shadows
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.domElement.style.display = 'block';
   renderer.domElement.style.width = '100%';
@@ -82,7 +82,7 @@ export function createStage(host: HTMLElement): Stage {
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 2000);
 
-  const hemi = new THREE.HemisphereLight(0xffffff, 0x8877cc, 1.6);
+  const hemi = new THREE.HemisphereLight(0xffffff, 0xb4a8f0, 1.9);
   scene.add(hemi);
   const sun = new THREE.DirectionalLight(0xffffff, 2.2);
   sun.castShadow = true;
@@ -177,3 +177,58 @@ export function fitDistance(width: number, depth: number, fovDeg: number, aspect
 /** Exponential smoothing that does not depend on the frame rate. */
 export const approach = (cur: number, target: number, dt: number, speed = 12) =>
   cur + (target - cur) * (1 - Math.exp(-speed * dt));
+
+// ---------- Sticker look: flat toon shading + thick ink outlines ----------
+
+let toonRamp: THREE.DataTexture | null = null;
+/** Three hard light steps instead of smooth shading – reads like the app's flat candy colours. */
+export function toonMaterial() {
+  if (!toonRamp) {
+    toonRamp = new THREE.DataTexture(new Uint8Array([150, 150, 150, 255, 215, 215, 215, 255, 255, 255, 255, 255]), 3, 1);
+    toonRamp.minFilter = toonRamp.magFilter = THREE.NearestFilter;
+    toonRamp.needsUpdate = true;
+  }
+  return new THREE.MeshToonMaterial({ gradientMap: toonRamp });
+}
+
+/**
+ * Inverted-hull outline: the same shape pushed out along its normals, drawn
+ * from the back in ink. Works for instanced meshes (shares their matrices),
+ * and keeps the same world-space thickness on squashed instances.
+ */
+export function addOutline(mesh: THREE.Mesh | THREE.InstancedMesh, thickness = 0.05) {
+  const mat = new THREE.ShaderMaterial({
+    uniforms: { ink: { value: new THREE.Color('#1d1442') }, thickness: { value: thickness } },
+    side: THREE.BackSide,
+    vertexShader: /* glsl */ `
+      uniform float thickness;
+      void main() {
+        mat4 m = modelMatrix;
+        #ifdef USE_INSTANCING
+          m = modelMatrix * instanceMatrix;
+        #endif
+        vec3 n = normalize(transpose(inverse(mat3(m))) * normal);
+        vec4 w = m * vec4(position, 1.0);
+        w.xyz += n * thickness;
+        gl_Position = projectionMatrix * viewMatrix * w;
+      }`,
+    fragmentShader: /* glsl */ `
+      uniform vec3 ink;
+      void main() { gl_FragColor = vec4(ink, 1.0); }`,
+  });
+  let line: THREE.Mesh;
+  if ((mesh as THREE.InstancedMesh).isInstancedMesh) {
+    const im = mesh as THREE.InstancedMesh;
+    const o = new THREE.InstancedMesh(im.geometry, mat, im.count);
+    o.instanceMatrix = im.instanceMatrix; // same buffer: moves with the original
+    o.frustumCulled = false;
+    im.frustumCulled = false;
+    line = o;
+  } else {
+    line = new THREE.Mesh(mesh.geometry, mat);
+  }
+  line.position.copy(mesh.position);
+  line.renderOrder = -1;
+  mesh.parent?.add(line);
+  return line;
+}

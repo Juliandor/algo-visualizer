@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
+import { Button } from './ControlPanel';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { WALL, WEIGHT, type GridData } from '../algorithms/pathfinding/types';
 import { cellStatus, type PathRun } from '../lib/pathRun';
-import { approach, createStage, fitDistance, onThemeChange, readTheme, type Stage, type ThemeColors } from '../lib/three/stage';
+import { addOutline, approach, createStage, fitDistance, onThemeChange, readTheme, toonMaterial, type Stage, type ThemeColors } from '../lib/three/stage';
 
 interface Grid3DProps {
   grid: GridData;
@@ -80,30 +81,34 @@ export function Grid3D({ grid, run, k, editable, onCellDown, onCellEnter, onUp, 
 
     const tileGeo = new RoundedBoxGeometry(0.9, 1, 0.9, 2, 0.1);
     tileGeo.translate(0, 0.5, 0);
-    const tileMat = new THREE.MeshStandardMaterial({ roughness: 0.55, metalness: 0 });
-    const tiles = new THREE.InstancedMesh(tileGeo, tileMat, n);
+    const tiles = new THREE.InstancedMesh(tileGeo, toonMaterial(), n);
     tiles.castShadow = true;
     tiles.receiveShadow = true;
     tiles.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     tiles.setColorAt(0, new THREE.Color());
     tiles.instanceColor!.setUsage(THREE.DynamicDrawUsage);
     stage.scene.add(tiles);
+    addOutline(tiles, 0.045);
 
-    const board = new THREE.Mesh(
-      new RoundedBoxGeometry(cols + 0.7, 0.5, rows + 0.7, 2, 0.2),
-      new THREE.MeshStandardMaterial({ roughness: 0.8 }),
-    );
+    const board = new THREE.Mesh(new RoundedBoxGeometry(cols + 0.7, 0.5, rows + 0.7, 2, 0.2), toonMaterial());
     board.position.y = -0.25;
     board.receiveShadow = true;
     stage.scene.add(board);
+    addOutline(board, 0.09);
+    // the app's hard offset shadow, as a flat ink slab under the board
+    const slab = new THREE.Mesh(
+      new RoundedBoxGeometry(cols + 0.7, 0.5, rows + 0.7, 2, 0.2),
+      new THREE.MeshBasicMaterial({ color: '#1d1442' }),
+    );
+    slab.position.set(0.55, -0.55, 0.55);
+    stage.scene.add(slab);
 
     const marker = (radius: number) => {
-      const m = new THREE.Mesh(
-        new THREE.CylinderGeometry(radius, radius, 0.5, 32),
-        new THREE.MeshStandardMaterial({ roughness: 0.35 }),
-      );
+      const m = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, 0.5, 32), toonMaterial());
       m.castShadow = true;
       stage.scene.add(m);
+      m.add(addOutline(m, 0.07)); // child: follows the marker
+      m.children[0].position.set(0, 0, 0);
       return m;
     };
     const start = marker(0.55);
@@ -304,9 +309,9 @@ export function Grid3D({ grid, run, k, editable, onCellDown, onCellEnter, onUp, 
   useEffect(() => {
     const s = sceneRef.current;
     if (!s) return;
-    (s.board.material as THREE.MeshStandardMaterial).color.copy(theme.gridLine);
-    (s.start.material as THREE.MeshStandardMaterial).color.copy(theme.mint);
-    (s.end.material as THREE.MeshStandardMaterial).color.copy(theme.pink);
+    (s.board.material as THREE.MeshToonMaterial).color.copy(theme.gridLine);
+    (s.start.material as THREE.MeshToonMaterial).color.copy(theme.mint);
+    (s.end.material as THREE.MeshToonMaterial).color.copy(theme.pink);
     (s.cursor.material as THREE.LineBasicMaterial).color.copy(theme.dark ? new THREE.Color('#ffffff') : theme.edge);
     s.stage.hemi.intensity = theme.dark ? 1.1 : 1.6;
     s.stage.sun.intensity = theme.dark ? 1.6 : 2.2;
@@ -381,15 +386,15 @@ export function Grid3D({ grid, run, k, editable, onCellDown, onCellEnter, onUp, 
       <div className="three-hint" aria-hidden>
         {coarse
           ? editable
-            ? 'One finger: draw · Two fingers: rotate & zoom'
-            : 'Drag: rotate · Pinch: zoom'
+            ? 'Draw with one finger, rotate and zoom with two'
+            : 'Drag to rotate, pinch to zoom'
           : editable
-            ? 'Right-drag: rotate · Scroll: zoom'
-            : 'Drag: rotate · Scroll: zoom'}
+            ? 'Right-drag to rotate, scroll to zoom'
+            : 'Drag to rotate, scroll to zoom'}
       </div>
-      <button type="button" className="three-reset" onClick={resetCamera} title="Reset camera">
-        ⟲
-      </button>
+      <Button className="three-reset" onClick={resetCamera}>
+        Reset view
+      </Button>
     </div>
   );
 }

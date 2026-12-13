@@ -1097,7 +1097,7 @@ kbd + kbd {
   position: relative;
   width: 100%;
   height: clamp(300px, 58vh, 520px);
-  background: radial-gradient(ellipse at 50% 35%, var(--panel), var(--soft));
+  background: var(--soft);
   border: 2.5px solid var(--edge);
   border-radius: 14px;
   overflow: hidden;
@@ -1126,24 +1126,9 @@ kbd + kbd {
 }
 .three-reset {
   position: absolute;
-  top: 8px;
-  right: 8px;
+  top: 10px;
+  right: 10px;
   z-index: 1;
-  width: 32px;
-  height: 32px;
-  border-radius: 10px;
-  font-size: 18px;
-  font-weight: 800;
-  line-height: 1;
-  color: var(--text);
-  background: var(--panel);
-  border: 2px solid var(--edge);
-  box-shadow: 2px 2px 0 var(--ink);
-  cursor: pointer;
-}
-.three-reset:active {
-  transform: translate(2px, 2px);
-  box-shadow: none;
 }
 @media (min-width: 1200px) {
   .fit-box .three-board,
